@@ -7,7 +7,8 @@ struct NookApp {
         let application = NSApplication.shared
         let delegate = AppDelegate()
         application.delegate = delegate
-        application.setActivationPolicy(.regular)
+        // Like the Windows build (no taskbar button): live in the menu bar, not the Dock.
+        application.setActivationPolicy(.accessory)
 
         // NSApplication's delegate is weak; retain it throughout the run loop.
         withExtendedLifetime(delegate) {

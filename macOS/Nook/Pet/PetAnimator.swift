@@ -38,6 +38,8 @@ final class PetAnimator: ObservableObject {
     @Published var wallRotation: Double = 0
     let availablePoses: [PetPose]
     let defaultPose: PetPose?
+    private static let maskEdge = 256
+    private var alphaMasks: [String: [UInt8]] = [:]
     private let poseSprites: [String: PetSprite]
     private var transitionDuration: TimeInterval = 0.12
     var effectOverride: PetProgrammaticEffect?
@@ -130,6 +132,53 @@ final class PetAnimator: ObservableObject {
                 mirrored:mirrorScale(for:value) < 0,scaleX:1.14,scaleY:0.87) : normal
             return result.union(normal).union(compressed)
         }
+    }
+
+    // Hit test in the view's top-down coordinates against what is actually drawn.
+    func containsVisiblePixel(atViewPoint point: CGPoint, in size: CGSize) -> Bool {
+        if let previous = previousSprite, transitionProgress < 1,
+           layer(previous, covers: point, in: size) { return true }
+        return transitionProgress > 0 && layer(sprite, covers: point, in: size)
+    }
+
+    // Inverse of the transform PetView applies: scale, then rotate about the anchor, then offset.
+    private func layer(_ value: PetSprite, covers point: CGPoint, in container: CGSize) -> Bool {
+        let layout = PetSpriteLayout(container: container, imageSize: value.image?.size ?? CGSize(width: 1, height: 1),
+                                     footBaseline: value.footBaseline, poseScale: value.scale,
+                                     offsetX: value.offsetX, offsetY: value.offsetY,
+                                     wallMounted: wallRotation != 0, alphaBounds: value.alphaBounds)
+        let width = layout.size.width, height = layout.size.height
+        let scaleX = pose.scaleX * mirrorScale(for: value), scaleY = pose.scaleY
+        guard width > 0, height > 0, scaleX != 0, scaleY != 0 else { return false }
+        let pivotX = layout.anchor.x * width, pivotY = layout.anchor.y * height
+        let dx = point.x - (layout.center.x - width / 2 + pivotX)
+        let dy = point.y - pose.offsetY - (layout.center.y - height / 2 + pivotY)
+        let radians = CGFloat((pose.rotation + wallRotation) * .pi / 180)
+        let x = ((cos(radians) * dx + sin(radians) * dy) / scaleX + pivotX) / width
+        let y = ((-sin(radians) * dx + cos(radians) * dy) / scaleY + pivotY) / height
+        guard x >= 0, x < 1, y >= 0, y < 1 else { return false }
+        // Without readable artwork keep the placeholder clickable so it can still be moved.
+        guard let mask = alphaMask(for: value) else { return true }
+        let edge = Self.maskEdge
+        return mask[Int(y * CGFloat(edge)) * edge + Int(x * CGFloat(edge))] > 0
+    }
+
+    private func alphaMask(for value: PetSprite) -> [UInt8]? {
+        if let cached = alphaMasks[value.resourceName] { return cached }
+        guard let image = value.image,
+              let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let edge = Self.maskEdge
+        var pixels = [UInt8](repeating: 0, count: edge * edge)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: edge, height: edge, bitsPerComponent: 8,
+                                          bytesPerRow: edge, space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return false }
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: edge, height: edge))
+            return true
+        }
+        guard drawn else { return nil }
+        alphaMasks[value.resourceName] = pixels
+        return pixels
     }
 
     private static func alphaBounds(of image: NSImage?, key: String) -> CGRect {

@@ -6,6 +6,7 @@ final class PetWindowController: NSObject {
     let panel: NSPanel
     let animator: PetAnimator
     private(set) var isPaused: Bool
+    private(set) var isHidden = false
     private let positionStore: PetPositionStore
     private var timer: Timer?
     private var lastTick = ProcessInfo.processInfo.systemUptime
@@ -118,6 +119,8 @@ final class PetWindowController: NSObject {
     }
 
     func show() {
+        isHidden = false
+        updateMousePassthrough(at: NSEvent.mouseLocation)
         panel.orderFrontRegardless()
         guard timer == nil else { return }
         lastTick = ProcessInfo.processInfo.systemUptime
@@ -138,11 +141,59 @@ final class PetWindowController: NSObject {
         panel.orderOut(nil)
     }
 
+    // Hidden pets stop updating, exactly like the Windows build.
+    func hide() {
+        guard !isHidden else { return }
+        pointerCanceled()
+        savePosition()
+        timer?.invalidate()
+        timer = nil
+        lastTick = ProcessInfo.processInfo.systemUptime
+        panel.orderOut(nil)
+        isHidden = true
+    }
+
+    // A paused pet still ages click streaks and cooldowns while no timer is running.
+    func catchUpHiddenClock() {
+        guard isHidden else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        advancePausedClock(by: now - lastTick)
+        lastTick = now
+    }
+
+    func advancePausedClock(by elapsed: TimeInterval) {
+        if isPaused && !isMenuOpen { rhythm.advance(by: elapsed, quiet: false) }
+    }
+
+    func toggleVisibility() {
+        catchUpHiddenClock()
+        if isHidden { show() } else { hide() }
+    }
+
+    func recall() {
+        catchUpHiddenClock()
+        pointerCanceled()
+        resetPosition()
+        if isHidden { show() }
+    }
+
     private func tick() {
         let now = ProcessInfo.processInfo.systemUptime
         let elapsed = now - lastTick
         lastTick = now
         advance(by: elapsed)
+        updateMousePassthrough(at: NSEvent.mouseLocation)
+    }
+
+    // Only drawn pixels take the mouse; transparent margins click through to windows below.
+    func acceptsMouse(atScreenPoint point: CGPoint) -> Bool {
+        let local = CGPoint(x: point.x - panel.frame.minX, y: panel.frame.maxY - point.y)
+        return animator.containsVisiblePixel(atViewPoint: local, in: panel.frame.size)
+    }
+
+    func updateMousePassthrough(at point: CGPoint) {
+        let passThrough = !pointer.isPressed && !isMenuOpen && !acceptsMouse(atScreenPoint: point)
+        if panel.ignoresMouseEvents != passThrough { panel.ignoresMouseEvents = passThrough }
     }
 
     func advance(by elapsed: TimeInterval) {
@@ -375,8 +426,11 @@ final class PetWindowController: NSObject {
     }
 
     private func screenFrame(at point: CGPoint? = nil) -> CGRect {
+        // A hidden panel has no screen of its own, so fall back to the one under its centre.
+        let center = CGPoint(x: panel.frame.midX, y: panel.frame.midY)
         let screen = point.flatMap { p in NSScreen.screens.first { $0.frame.contains(p) } }
-            ?? panel.screen ?? NSScreen.main ?? NSScreen.screens.first
+            ?? panel.screen ?? NSScreen.screens.first { $0.frame.contains(center) }
+            ?? NSScreen.main ?? NSScreen.screens.first
         return screen?.visibleFrame ?? .zero
     }
 
@@ -969,6 +1023,21 @@ final class PetWindowController: NSObject {
         #endif
     }
 
+    var pauseMenuTitle: String { isPaused ? "继续" : "暂停" }
+
+    func togglePause() { setPaused(!isPaused) }
+
+    func pointerCanceled() {
+        let wasDragging = pointer.isDragging
+        pointer.reset()
+        pressedWhileAngry = false
+        dragWallSide = nil
+        if wasDragging {
+            beginIdle(keepingPose: true)
+            savePosition()
+        }
+    }
+
     func pointerDown(at point: CGPoint, time: TimeInterval) {
         let previousWall = wallClimb?.side
         pressedWhileAngry = isAngry
@@ -1077,23 +1146,68 @@ final class PetWindowController: NSObject {
         savePosition()
     }
 
+    private func submenuItem(_ title: String, _ build: (NSMenu) -> Void) -> NSMenuItem {
+        let submenu = NSMenu(title: title)
+        submenu.autoenablesItems = false
+        build(submenu)
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.submenu = submenu
+        return item
+    }
+
     func contextMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        addMenuItem("暂停", action: #selector(pauseFromMenu), to: menu, enabled: !isPaused)
-        addMenuItem("继续", action: #selector(resumeFromMenu), to: menu, enabled: isPaused)
+        addMenuItem(pauseMenuTitle, action: #selector(pauseFromMenu), to: menu)
+        addMenuItem("互动", action: #selector(interactionFromMenu), to: menu, enabled: !physics.isActive)
+        addMenuItem("行走", action: #selector(walkFromMenu), to: menu, enabled: canStartLocomotion)
+        addMenuItem("跑动", action: #selector(runFromMenu), to: menu, enabled: canStartLocomotion)
+        menu.addItem(submenuItem("动作") { addActionItems(to: $0) })
+        menu.addItem(submenuItem("进阶") { advanced in
+            advanced.addItem(submenuItem("八向行走") { addDirectionItems(to: $0) })
+            advanced.addItem(submenuItem("走到屏幕边缘") { addEdgeItems(to: $0) })
+            advanced.addItem(submenuItem("爬墙") { addClimbItems(to: $0) })
+            advanced.addItem(submenuItem("调试行为") { addDebugItems(to: $0) })
+        })
         menu.addItem(.separator())
-        let actions = NSMenu(title: "动作")
-        actions.autoenablesItems = false
-        for category in PetPoseCategory.allCases where !animator.poses(in: category).isEmpty {
+        addMenuItem("召回到主屏", action: #selector(resetFromMenu), to: menu)
+        let quit = NSMenuItem(title: "退出 Nook", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        quit.target = NSApplication.shared
+        menu.addItem(quit)
+        return menu
+    }
+
+    private func canPreview(_ category: PetPoseCategory) -> Bool {
+        !pointer.isPressed && !physics.isActive && (animator.activity != .interaction || category == .interaction)
+    }
+
+    private func addActionItems(to actions: NSMenu) {
+        let categories = PetPoseCategory.allCases.filter { !animator.poses(in: $0).isEmpty }
+        for category in categories {
             let item = NSMenuItem(title: category.title, action: #selector(poseFromMenu), keyEquivalent: "")
             item.target = self
             item.representedObject = category.rawValue
-            item.isEnabled = !pointer.isPressed && !physics.isActive &&
-                (animator.activity != .interaction || category == .interaction)
+            item.isEnabled = canPreview(category)
             actions.addItem(item)
         }
         actions.addItem(.separator())
+        actions.addItem(submenuItem("姿势预览") { preview in
+            for category in categories {
+                preview.addItem(submenuItem(category.title) { group in
+                    for pose in animator.poses(in: category) {
+                        let item = NSMenuItem(title: pose.displayName.isEmpty ? category.title : pose.displayName,
+                                              action: #selector(exactPoseFromMenu), keyEquivalent: "")
+                        item.target = self
+                        item.representedObject = pose.id
+                        item.isEnabled = canPreview(category)
+                        group.addItem(item)
+                    }
+                })
+            }
+        })
+    }
+
+    private func addDirectionItems(to directions: NSMenu) {
         for direction in PetMovementDirection.compass {
             let item = NSMenuItem(title: direction.menuTitle, action: #selector(moveFromMenu), keyEquivalent: "")
             item.target = self
@@ -1101,73 +1215,53 @@ final class PetWindowController: NSObject {
             item.isEnabled = canStartLocomotion &&
                 PetLocomotion.directedTarget(from: panel.frame.origin, direction: direction,
                                             within: currentBounds(safeInset: PetLocomotion.safeInset)) != nil
-            actions.addItem(item)
+            directions.addItem(item)
         }
-        for (direction,title) in [(PetMovementDirection.left,"走到左边缘"),(.right,"走到右边缘"),(.up,"走到上边缘"),(.down,"走到底边缘")] {
-            let item = NSMenuItem(title:title,action:#selector(edgeFromMenu),keyEquivalent:"")
-            item.target = self; item.representedObject = direction.rawValue
-            item.isEnabled = canStartLocomotion && PetLocomotion.directedTarget(from:panel.frame.origin,direction:direction,within:currentBounds()) != nil
-            actions.addItem(item)
+    }
+
+    private func addEdgeItems(to edges: NSMenu) {
+        for (direction, title) in [(PetMovementDirection.left, "走到左边缘"), (.right, "走到右边缘"),
+                                   (.up, "走到上边缘"), (.down, "走到底边缘")] {
+            let item = NSMenuItem(title: title, action: #selector(edgeFromMenu), keyEquivalent: "")
+            item.target = self
+            item.representedObject = direction.rawValue
+            item.isEnabled = canStartLocomotion &&
+                PetLocomotion.directedTarget(from: panel.frame.origin, direction: direction, within: currentBounds()) != nil
+            edges.addItem(item)
         }
-        let specific = NSMenu(title:"姿势预览")
-        specific.autoenablesItems = false
-        for category in PetPoseCategory.allCases {
-            let poses = animator.poses(in:category)
-            guard !poses.isEmpty else { continue }
-            let group = NSMenuItem(title:category.title,action:nil,keyEquivalent:"")
-            let submenu = NSMenu(title:category.title); submenu.autoenablesItems = false
-            for pose in poses {
-                let item = NSMenuItem(title:pose.displayName.isEmpty ? category.title : pose.displayName,action:#selector(exactPoseFromMenu),keyEquivalent:"")
-                item.target = self; item.representedObject = pose.id
-                item.isEnabled = !pointer.isPressed && !physics.isActive && (animator.activity != .interaction || category == .interaction)
-                submenu.addItem(item)
+    }
+
+    private func addClimbItems(to climb: NSMenu) {
+        let notice = NSMenuItem(title: "临时姿势，待补专用素材", action: nil, keyEquivalent: "")
+        notice.isEnabled = false
+        climb.addItem(notice)
+        for side in PetWallSide.allCases {
+            for upward in [true, false] {
+                let item = NSMenuItem(title: side.title + (upward ? "向上爬" : "向下爬"),
+                                      action: #selector(climbFromMenu), keyEquivalent: "")
+                item.target = self
+                item.representedObject = side.rawValue + (upward ? ":up" : ":down")
+                item.isEnabled = canStartClimb
+                climb.addItem(item)
             }
-            group.submenu = submenu; specific.addItem(group)
         }
-        let preview = NSMenuItem(title:"姿势预览",action:nil,keyEquivalent:"")
-        preview.submenu = specific; actions.addItem(preview)
-        let debug = NSMenu(title: "调试行为")
-        debug.autoenablesItems = false
+        addMenuItem("结束爬墙", action: #selector(stopClimbFromMenu), to: climb, enabled: wallClimb != nil)
+    }
+
+    private func addDebugItems(to debug: NSMenu) {
         for id in [PetSequenceID.sit, .sleep, .wake, .angry, .pounce, .dive, .recovery, .back, .bored] {
             guard let sequence = sequences.first(where: { $0.id == id }), sequenceAvailable(sequence) else { continue }
             let item = NSMenuItem(title: id.title, action: #selector(sequenceFromMenu), keyEquivalent: "")
-            item.target = self; item.representedObject = id.rawValue
+            item.target = self
+            item.representedObject = id.rawValue
             item.isEnabled = !isPaused && !pointer.isPressed && !physics.isActive
             debug.addItem(item)
         }
         addMenuItem("随机行为", action: #selector(randomFromMenu), to: debug, enabled: !isPaused && !physics.isActive)
-        let debugItem = NSMenuItem(title: "调试行为", action: nil, keyEquivalent: "")
-        debugItem.submenu = debug
-        menu.addItem(debugItem)
-        let actionItem = NSMenuItem(title: "动作", action: nil, keyEquivalent: "")
-        actionItem.submenu = actions
-        menu.addItem(actionItem)
-        let climbItem = NSMenuItem(title:"爬墙",action:nil,keyEquivalent:"")
-        let climbMenu = NSMenu(title:"爬墙"); climbMenu.autoenablesItems = false
-        let notice = NSMenuItem(title:"临时姿势，待补专用素材",action:nil,keyEquivalent:""); notice.isEnabled = false
-        climbMenu.addItem(notice)
-        for side in PetWallSide.allCases {
-            for upward in [true,false] {
-                let item = NSMenuItem(title:side.title + (upward ? "向上爬" : "向下爬"),action:#selector(climbFromMenu),keyEquivalent:"")
-                item.target = self; item.representedObject = side.rawValue + (upward ? ":up" : ":down")
-                item.isEnabled = canStartClimb; climbMenu.addItem(item)
-            }
-        }
-        addMenuItem("结束爬墙",action:#selector(stopClimbFromMenu),to:climbMenu,enabled:wallClimb != nil)
-        climbItem.submenu = climbMenu; menu.addItem(climbItem)
-        addMenuItem("行走", action: #selector(walkFromMenu), to: menu, enabled: canStartLocomotion)
-        addMenuItem("跑动", action: #selector(runFromMenu), to: menu, enabled: canStartLocomotion)
-        addMenuItem("互动", action: #selector(interactionFromMenu), to: menu, enabled: !physics.isActive)
-        menu.addItem(.separator())
-        addMenuItem("重置", action: #selector(resetFromMenu), to: menu)
-        let quit = NSMenuItem(title: "退出 Nook", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
-        quit.target = NSApplication.shared
-        menu.addItem(quit)
-        return menu
     }
 
     func showContextMenu(with event: NSEvent, in view: NSView) {
-        pointer.reset()
+        pointerCanceled()
         isMenuOpen = true
         defer { isMenuOpen = false }
         NSMenu.popUpContextMenu(contextMenu(), with: event, for: view)
@@ -1180,8 +1274,7 @@ final class PetWindowController: NSObject {
         menu.addItem(item)
     }
 
-    @objc private func pauseFromMenu(_ sender: NSMenuItem) { setPaused(true) }
-    @objc private func resumeFromMenu(_ sender: NSMenuItem) { setPaused(false) }
+    @objc private func pauseFromMenu(_ sender: NSMenuItem) { togglePause() }
     @objc private func poseFromMenu(_ sender: NSMenuItem) {
         guard let name = sender.representedObject as? String, let category = PetPoseCategory(rawValue: name) else { return }
         previewPose(in: category)
@@ -1247,12 +1340,16 @@ final class PetWindowController: NSObject {
         return visualBounds(content:animator.visibleRect(in:panel.frame.size,sprite:sprite,wallRotation:0))
     }
 
+    // The first screen is the primary one (with the menu bar): recall always returns there.
     private func defaultOrigin() -> CGPoint {
-        let bounds = currentBounds()
+        let frame = NSScreen.screens.first?.visibleFrame ?? .zero
+        let bounds = PetScreenBounds(visibleFrame: frame, windowSize: panel.frame.size,
+                                     visibleContent: animator.visibleRect(in: panel.frame.size), margin: 4)
         return bounds.clamped(CGPoint(x: bounds.originRange.maxX - 48, y: bounds.originRange.minY + 48))
     }
 
     @objc private func screenParametersChanged(_ notification: Notification) {
+        pointerCanceled()
         move(to: currentBounds().clamped(panel.frame.origin))
         cancelSequence()
         stopMotion()

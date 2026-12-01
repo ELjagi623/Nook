@@ -34,6 +34,7 @@ struct NookCoreTests {
         testThrowStrengthAndShortRecovery()
         testEdgePlacementAndInwardSit()
         testBottomCornerPlacement()
+        testWindowsParity()
         if let index = CommandLine.arguments.firstIndex(of: "--xcode-bundle"), index + 1 < CommandLine.arguments.count {
             testXcodeBundle(path: CommandLine.arguments[index + 1])
         }
@@ -295,10 +296,10 @@ struct NookCoreTests {
         for _ in 0..<120 { controller.advance(by: 1.0 / 60) }
         expect(visible.contains(window.frame), "automatic walk stays in visible frame")
         let menu = controller.contextMenu()
-        for name in ["暂停", "继续", "行走", "互动", "重置", "退出 Nook"] {
+        for name in ["暂停", "互动", "行走", "召回到主屏", "退出 Nook"] {
             expect(menu.item(withTitle: name)?.action != nil, "menu action exists: \(name)")
         }
-        expect(menu.item(withTitle: "暂停")!.isEnabled && !menu.item(withTitle: "继续")!.isEnabled, "menu enabled states")
+        expect(menu.item(withTitle: "暂停")!.isEnabled && menu.item(withTitle: "继续") == nil, "single pause toggle")
         controller.savePosition()
         let restored = PetWindowController(character: PetCharacter(assetName: "Missing-Test-Asset"), defaults: defaults)
         expect(restored.panel.frame.origin == window.frame.origin, "next controller launch restores actual window position")
@@ -593,7 +594,7 @@ struct NookCoreTests {
         let origin = CGPoint(x:safe.originRange.midX,y:safe.originRange.midY)
         for direction in PetMovementDirection.compass {
             controller.panel.setFrameOrigin(origin);controller.beginIdle()
-            let menuItem = controller.contextMenu().item(withTitle:"动作")!.submenu!.item(withTitle:direction.menuTitle)!
+            let menuItem = controller.contextMenu().item(withTitle:"进阶")!.submenu!.item(withTitle:"八向行走")!.submenu!.item(withTitle:direction.menuTitle)!
             expect(menuItem.isEnabled && NSApplication.shared.sendAction(menuItem.action!,to:menuItem.target,from:menuItem), "actual directional menu dispatches the production pipeline")
             let target = controller.locomotion.targetPoint!
             expect(controller.locomotion.direction == direction && controller.physics.velocity == .zero, "autonomous and physics velocities remain separate")
@@ -1411,6 +1412,105 @@ struct NookCoreTests {
         }
         print("PASS Xcode Assets.car: \(CharacterCatalog.initial.poses.count) Pose assets plus legacy fallback load with alpha")
     }
+    static func testWindowsParity() {
+        let before = checks
+        let suite = "NookParityTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        var pack = CharacterCatalog.initial
+        pack.resourceDirectory = root.appendingPathComponent(".build/Nook.app/Contents/Resources")
+        let c = PetWindowController(character: pack, defaults: defaults, randomUnit: { 0.5 })
+        defer { c.shutdown() }
+        c.show()
+        let size = c.panel.frame.size
+        func titles(_ menu: NSMenu) -> [String] { menu.items.map { $0.isSeparatorItem ? "-" : $0.title } }
+        func child(_ menu: NSMenu, _ name: String) -> NSMenu { menu.item(withTitle: name)!.submenu! }
+
+        let menu = c.contextMenu()
+        expect(titles(menu) == ["暂停", "互动", "行走", "跑动", "动作", "进阶", "-", "召回到主屏", "退出 Nook"], "right-click menu order matches Windows")
+        let advanced = child(menu, "进阶")
+        expect(titles(advanced) == ["八向行走", "走到屏幕边缘", "爬墙", "调试行为"], "advanced menu matches Windows")
+        expect(child(advanced, "八向行走").items.count == 8, "eight movement commands")
+        expect(child(advanced, "走到屏幕边缘").items.count == 4, "four edge commands")
+        expect(child(advanced, "爬墙").items.count == 6 && !child(advanced, "爬墙").items[0].isEnabled, "wall menu and art notice")
+        expect(child(advanced, "调试行为").items.count == 10, "debug behavior commands")
+        c.togglePause()
+        expect(c.isPaused && c.contextMenu().items[0].title == "继续", "pause toggle switches to resume")
+        c.togglePause()
+
+        let status = PetStatusItem(controller: c)
+        defer { status.remove() }
+        func press(_ title: String) {
+            status.menuNeedsUpdate(status.menu)
+            let item = status.menu.item(withTitle: title)!
+            expect(NSApplication.shared.sendAction(item.action!, to: item.target, from: item), "status menu dispatches \(title)")
+        }
+        expect(titles(status.menu) == ["隐藏小黑", "暂停", "召回到主屏", "-", "退出 Nook"], "status menu matches Windows tray")
+        let icon = PetStatusItem.avatar(from: c.animator)
+        expect(icon.size == NSSize(width: 18, height: 18) && !icon.isTemplate && icon.tiffRepresentation != nil, "colour avatar renders")
+
+        press("暂停")
+        let pausedOrigin = c.panel.frame.origin
+        press("隐藏小黑")
+        expect(c.isHidden && !c.panel.isVisible && c.updateTimerCount == 0, "hiding stops updates")
+        status.menuNeedsUpdate(status.menu)
+        expect(titles(status.menu)[0] == "显示小黑" && titles(status.menu)[1] == "继续", "status titles follow state")
+        press("显示小黑")
+        expect(!c.isHidden && c.panel.isVisible && c.updateTimerCount == 1, "showing restarts updates")
+        expect(c.isPaused && c.panel.frame.origin == pausedOrigin, "showing keeps position and pause")
+        press("继续")
+        press("隐藏小黑")
+        let primary = NSScreen.screens[0].visibleFrame
+        c.panel.setFrameOrigin(CGPoint(x: primary.minX + 10, y: primary.minY + 10))
+        press("召回到主屏")
+        expect(!c.isHidden && c.panel.isVisible, "recall shows a hidden pet")
+        expect(primary.intersects(c.animator.visibleRect(in: size).offsetBy(dx: c.panel.frame.minX, dy: c.panel.frame.minY)), "recall lands on the primary screen")
+
+        // The hit test inverts the drawing transform; it must agree with the independently computed visible rect.
+        func compareHitArea(_ label: String) {
+            for _ in 0..<20 { c.animator.advance(by: 1.0 / 60, velocity: .zero, animate: false) }
+            let expected = c.animator.visibleRect(in: size, animated: true)
+            var left = CGFloat.infinity, right = -CGFloat.infinity, low = CGFloat.infinity, high = -CGFloat.infinity
+            var hits = 0
+            for row in 0..<180 {
+                for column in 0..<180 {
+                    let point = CGPoint(x: CGFloat(column) + 0.5, y: CGFloat(row) + 0.5)
+                    guard c.animator.containsVisiblePixel(atViewPoint: point, in: size) else { continue }
+                    hits += 1
+                    left = min(left, point.x); right = max(right, point.x)
+                    low = min(low, size.height - point.y); high = max(high, size.height - point.y)
+                }
+            }
+            expect(hits > 500 && hits < 180 * 180, "only drawn pixels accept the mouse: \(label) hits=\(hits)")
+            // Rotated artwork does not fill the corners of its bounding box, so require containment there.
+            let slack: CGFloat = 2.5
+            expect(left >= expected.minX - slack && right <= expected.maxX + slack &&
+                   low >= expected.minY - slack && high <= expected.maxY + slack, "hit area stays inside the outline: \(label)")
+            if c.animator.wallRotation == 0 && c.animator.pose.rotation == 0 {
+                expect(abs(left - expected.minX) <= slack && abs(right - expected.maxX) <= slack &&
+                       abs(low - expected.minY) <= slack && abs(high - expected.maxY) <= slack, "hit area matches the outline: \(label)")
+            }
+        }
+        for pose in c.animator.availablePoses {
+            c.animator.showPose(pose, mirrored: false, crossfade: false)
+            compareHitArea(pose.id)
+            c.animator.showPose(pose, mirrored: true, crossfade: false)
+            compareHitArea(pose.id + " mirrored")
+        }
+        for rotation in [90.0, -90.0] {
+            c.animator.wallRotation = rotation
+            compareHitArea("wall \(rotation)")
+        }
+        c.animator.wallRotation = 0
+        c.beginIdle()
+        c.updateMousePassthrough(at: CGPoint(x: c.panel.frame.minX + 1, y: c.panel.frame.maxY - 1))
+        expect(c.panel.ignoresMouseEvents, "transparent corner clicks through")
+        c.updateMousePassthrough(at: CGPoint(x: c.panel.frame.minX - 500, y: c.panel.frame.minY - 500))
+        expect(c.panel.ignoresMouseEvents, "pointer outside the panel is ignored")
+        print("PASS Windows parity: \(checks - before) checks")
+    }
+
     static func testChoreography() {
         let before = checks
         let definitions = PetBehaviorSequence.defaults
@@ -1537,7 +1637,7 @@ struct NookCoreTests {
         tick(0.5)
         expect(c.physics.isActive && c.animator.currentPose?.primaryCategory == .airborne,"wall reaction returns to airborne pose instead of sticking")
         finish()
-        let menu=c.contextMenu().item(withTitle:"调试行为")!.submenu!
+        let menu=c.contextMenu().item(withTitle:"进阶")!.submenu!.item(withTitle:"调试行为")!.submenu!
         let item=menu.item(withTitle:"坐下休息")!
         expect(NSApplication.shared.sendAction(item.action!,to:item.target,from:item) && c.activeSequenceID == .sit,"debug menu calls real sequence pipeline")
         c.beginIdle()
