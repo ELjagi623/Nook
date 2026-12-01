@@ -328,13 +328,15 @@ final class PetWindowController: NSObject {
 
     @discardableResult
     func beginLocomotion(type: PetLocomotionType = .walk, direction: PetMovementDirection? = nil,
-                         manual: Bool = false, speedUnit: Double = Double.random(in: 0..<1), fromSequence: Bool = false,
+                         manual: Bool = false, speedUnit: Double? = nil, fromSequence: Bool = false,
                          toEdge: Bool = false, posePool: [PetPose]? = nil) -> Bool {
         guard canStartLocomotion, wallClimb == nil,
               type == .walk || type == .run,
               manual || (actionCategory == .idle && !isManualAction) else { return false }
         let origin = panel.frame.origin
-        let unit = speedUnit.isFinite ? min(1,max(0,speedUnit)) : 0.5
+        // Same injectable random source as the Windows build.
+        let sampled = speedUnit ?? randomUnit()
+        let unit = sampled.isFinite ? min(1,max(0,sampled)) : 0.5
         let speeds = PetLocomotion.speedRange(for:type)
         let provisionalSpeed = CGFloat(PetBehaviorTiming.sample(speeds,unit:unit))
         let duration = type == .walk ? PetBehaviorTiming.sample(PetLocomotion.walkDuration,unit:randomUnit()) : 5
