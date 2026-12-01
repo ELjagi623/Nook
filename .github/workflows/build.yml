@@ -48,7 +48,12 @@ jobs:
           ditto "$APP" .build/dmg/Nook.app
           ln -s /Applications .build/dmg/Applications
           hdiutil create -volname Nook -srcfolder .build/dmg -ov -format UDZO ".build/Nook-$VERSION-macOS.dmg"
-          hdiutil verify ".build/Nook-$VERSION-macOS.dmg"
+          # The runner can briefly hold the new image open; retry before failing.
+          for attempt in 1 2 3 4 5; do
+            sleep 5
+            if hdiutil verify ".build/Nook-$VERSION-macOS.dmg"; then exit 0; fi
+          done
+          exit 1
       - name: Launch smoke test
         run: |
           APP=.build/Release/Build/Products/Release/Nook.app
