@@ -1,0 +1,24 @@
+# 构建产物与本地备份
+.build/
+/dist/
+/Windows/Release/
+/Windows/.test/
+DerivedData/
+XcodeDerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+__pycache__/
+*.zip
+
+# 本地开发说明与内部过程文档，不进公开仓库
+/CLAUDE.md
+/.claude/
+/macOS/*.md
+/macOS/docs/**
+!/macOS/docs/
+!/macOS/docs/assets/
+!/macOS/docs/assets/POSE_MAPPING.json
+!/macOS/docs/assets/MATERIAL_INVENTORY.json
+!/macOS/docs/assets/ASSET_DESCRIPTION_CHANGE_RECORD.md
+!/macOS/docs/assets/MOVEMENT_RENDER_CALIBRATION.md

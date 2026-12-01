@@ -1,0 +1,12 @@
+.build/
+DerivedData/
+XcodeDerivedData/
+# Root build products and disposable output directories only.
+/*.app/
+/logs/
+/.logs/
+/tmp/
+/.tmp/
+*.xcuserstate
+xcuserdata/
+.DS_Store

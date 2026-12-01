@@ -1,0 +1,68 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: powershell
+        run: .\Windows\Build.ps1 -Test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: Windows/Release/Nook.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: macOS
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: xcodebuild -version && swiftc --version
+      - name: Local build
+        run: bash scripts/build.sh
+      - name: Universal release build
+        run: |
+          xcodebuild -project Nook.xcodeproj -scheme Nook -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath .build/Release \
+            ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO build
+      - name: Package dmg
+        run: |
+          APP=.build/Release/Build/Products/Release/Nook.app
+          lipo -info "$APP/Contents/MacOS/Nook"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")
+          mkdir -p .build/dmg
+          ditto "$APP" .build/dmg/Nook.app
+          ln -s /Applications .build/dmg/Applications
+          hdiutil create -volname Nook -srcfolder .build/dmg -ov -format UDZO ".build/Nook-$VERSION-macOS.dmg"
+          hdiutil verify ".build/Nook-$VERSION-macOS.dmg"
+      - name: Launch smoke test
+        run: |
+          APP=.build/Release/Build/Products/Release/Nook.app
+          "$APP/Contents/MacOS/Nook" > .build/launch.log 2>&1 &
+          PID=$!
+          sleep 8
+          if ! kill -0 $PID 2>/dev/null; then cat .build/launch.log; echo 'Nook exited early'; exit 1; fi
+          kill $PID
+          echo 'Nook stayed running for 8 seconds'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: macOS/.build/Nook-*-macOS.dmg
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Core checks
+        run: bash scripts/test.sh --xcode-bundle .build/Release/Build/Products/Release/Nook.app

@@ -1,0 +1,289 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		100000000000000000000001 /* NookApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000001 /* NookApp.swift */; };
+		100000000000000000000002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000002 /* AppDelegate.swift */; };
+		100000000000000000000003 /* PetCharacter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000003 /* PetCharacter.swift */; };
+		100000000000000000000004 /* PetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000004 /* PetView.swift */; };
+		100000000000000000000005 /* PetWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000005 /* PetWindowController.swift */; };
+		100000000000000000000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000006 /* Assets.xcassets */; };
+		100000000000000000000009 /* PetAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000009 /* PetAnimation.swift */; };
+		100000000000000000000010 /* PetAnimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000010 /* PetAnimator.swift */; };
+		100000000000000000000011 /* PetSpriteLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000011 /* PetSpriteLayout.swift */; };
+		100000000000000000000012 /* PetBehavior.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000012 /* PetBehavior.swift */; };
+		100000000000000000000013 /* PetScreenBounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000013 /* PetScreenBounds.swift */; };
+		100000000000000000000014 /* PetPositionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000014 /* PetPositionStore.swift */; };
+		100000000000000000000015 /* PetPointerTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000015 /* PetPointerTracker.swift */; };
+		100000000000000000000016 /* PetPhysics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000016 /* PetPhysics.swift */; };
+		100000000000000000000017 /* PetPose.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000017 /* PetPose.swift */; };
+		100000000000000000000018 /* CharacterCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000018 /* CharacterCatalog.swift */; };
+		100000000000000000000019 /* PetLocomotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000019 /* PetLocomotion.swift */; };
+		100000000000000000000020 /* PetBehaviorSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000020 /* PetBehaviorSequence.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		200000000000000000000001 /* NookApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NookApp.swift; sourceTree = "<group>"; };
+		200000000000000000000002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		200000000000000000000003 /* PetCharacter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetCharacter.swift; sourceTree = "<group>"; };
+		200000000000000000000004 /* PetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetView.swift; sourceTree = "<group>"; };
+		200000000000000000000005 /* PetWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetWindowController.swift; sourceTree = "<group>"; };
+		200000000000000000000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		200000000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		200000000000000000000008 /* Nook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nook.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		200000000000000000000009 /* PetAnimation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetAnimation.swift; sourceTree = "<group>"; };
+		200000000000000000000010 /* PetAnimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetAnimator.swift; sourceTree = "<group>"; };
+		200000000000000000000011 /* PetSpriteLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetSpriteLayout.swift; sourceTree = "<group>"; };
+		200000000000000000000012 /* PetBehavior.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetBehavior.swift; sourceTree = "<group>"; };
+		200000000000000000000013 /* PetScreenBounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetScreenBounds.swift; sourceTree = "<group>"; };
+		200000000000000000000014 /* PetPositionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPositionStore.swift; sourceTree = "<group>"; };
+		200000000000000000000015 /* PetPointerTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPointerTracker.swift; sourceTree = "<group>"; };
+		200000000000000000000016 /* PetPhysics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPhysics.swift; sourceTree = "<group>"; };
+		200000000000000000000017 /* PetPose.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPose.swift; sourceTree = "<group>"; };
+		200000000000000000000018 /* CharacterCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterCatalog.swift; sourceTree = "<group>"; };
+		200000000000000000000019 /* PetLocomotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetLocomotion.swift; sourceTree = "<group>"; };
+		200000000000000000000020 /* PetBehaviorSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetBehaviorSequence.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		300000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		400000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				400000000000000000000002 /* Nook */,
+				400000000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		400000000000000000000002 /* Nook */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000001 /* NookApp.swift */,
+				200000000000000000000002 /* AppDelegate.swift */,
+				400000000000000000000003 /* Pet */,
+				400000000000000000000004 /* Models */,
+				200000000000000000000006 /* Assets.xcassets */,
+				200000000000000000000007 /* Info.plist */,
+			);
+			path = Nook;
+			sourceTree = "<group>";
+		};
+		400000000000000000000003 /* Pet */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000019 /* PetLocomotion.swift */,
+				200000000000000000000016 /* PetPhysics.swift */,
+				200000000000000000000015 /* PetPointerTracker.swift */,
+				200000000000000000000014 /* PetPositionStore.swift */,
+				200000000000000000000013 /* PetScreenBounds.swift */,
+				200000000000000000000011 /* PetSpriteLayout.swift */,
+				200000000000000000000010 /* PetAnimator.swift */,
+				200000000000000000000005 /* PetWindowController.swift */,
+				200000000000000000000004 /* PetView.swift */,
+			);
+			path = Pet;
+			sourceTree = "<group>";
+		};
+		400000000000000000000004 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000017 /* PetPose.swift */,
+				200000000000000000000018 /* CharacterCatalog.swift */,
+				200000000000000000000012 /* PetBehavior.swift */,
+				200000000000000000000020 /* PetBehaviorSequence.swift */,
+				200000000000000000000009 /* PetAnimation.swift */,200000000000000000000003 /* PetCharacter.swift */,);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		400000000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (200000000000000000000008 /* Nook.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		500000000000000000000001 /* Nook */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 800000000000000000000002 /* Build configuration list for PBXNativeTarget "Nook" */;
+			buildPhases = (
+				300000000000000000000004 /* Validate Official Assets */,
+				300000000000000000000002 /* Sources */,
+				300000000000000000000001 /* Frameworks */,
+				300000000000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Nook;
+			productName = Nook;
+			productReference = 200000000000000000000008 /* Nook.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		600000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 800000000000000000000001 /* Build configuration list for PBXProject "Nook" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = 400000000000000000000001;
+			productRefGroup = 400000000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (500000000000000000000001 /* Nook */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		300000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (100000000000000000000006 /* Assets.xcassets in Resources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		300000000000000000000004 /* Validate Official Assets */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(SRCROOT)/scripts/sync_assets.py",
+				"$(SRCROOT)/character-materials/正式素材库",
+				"$(SRCROOT)/docs/assets/POSE_MAPPING.json",
+				"$(SRCROOT)/docs/assets/MATERIAL_INVENTORY.json",
+				"$(SRCROOT)/Nook/Models/CharacterCatalog.swift",
+				"$(SRCROOT)/Nook/Assets.xcassets",
+			);
+			name = "Validate Official Assets";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "python3 \"$SRCROOT/scripts/sync_assets.py\" --check\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		300000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				100000000000000000000017 /* PetPose.swift in Sources */,
+				100000000000000000000018 /* CharacterCatalog.swift in Sources */,
+				100000000000000000000019 /* PetLocomotion.swift in Sources */,
+				100000000000000000000016 /* PetPhysics.swift in Sources */,
+				100000000000000000000015 /* PetPointerTracker.swift in Sources */,
+				100000000000000000000014 /* PetPositionStore.swift in Sources */,
+				100000000000000000000013 /* PetScreenBounds.swift in Sources */,
+				100000000000000000000012 /* PetBehavior.swift in Sources */,
+				100000000000000000000020 /* PetBehaviorSequence.swift in Sources */,
+				100000000000000000000011 /* PetSpriteLayout.swift in Sources */,
+				100000000000000000000010 /* PetAnimator.swift in Sources */,
+				100000000000000000000009 /* PetAnimation.swift in Sources */,
+				100000000000000000000001 /* NookApp.swift in Sources */,
+				100000000000000000000002 /* AppDelegate.swift in Sources */,
+				100000000000000000000003 /* PetCharacter.swift in Sources */,
+				100000000000000000000004 /* PetView.swift in Sources */,
+				100000000000000000000005 /* PetWindowController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		700000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		700000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		700000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Nook/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.nook.desktop;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		700000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Nook/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.nook.desktop;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		800000000000000000000001 /* Build configuration list for PBXProject "Nook" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (700000000000000000000001 /* Debug */, 700000000000000000000002 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		800000000000000000000002 /* Build configuration list for PBXNativeTarget "Nook" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (700000000000000000000003 /* Debug */, 700000000000000000000004 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 600000000000000000000001 /* Project object */;
+}
